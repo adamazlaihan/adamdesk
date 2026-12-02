@@ -5,15 +5,27 @@ const ws = new WebSocket(
 const statusEl = document.getElementById("status");
 const codeDisplay = document.getElementById("codeDisplay");
 const remoteVideo = document.getElementById("remoteVideo");
+const remoteAudio = document.getElementById("remoteAudio");
 
 let pc;
 let localStream;
 let dc; // data channel untuk chat
+let micPromise; // mikrofon viewer, diminta awal supaya tak lambatkan jawapan
 
 const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
 function send(obj) {
   ws.send(JSON.stringify(obj));
+}
+
+// ---------- Mikrofon ----------
+async function getMic() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    statusEl.textContent = "Mikrofon tak dibenarkan, suara dimatikan";
+    return null;
+  }
 }
 
 // ---------- Chat ----------
@@ -55,7 +67,11 @@ function createPeer() {
     if (e.candidate) send({ type: "candidate", candidate: e.candidate });
   };
   pc.ontrack = (e) => {
-    remoteVideo.srcObject = e.streams[0];
+    if (e.track.kind === "video") {
+      remoteVideo.srcObject = e.streams[0];
+    } else if (e.track.kind === "audio") {
+      remoteAudio.srcObject = e.streams[0];
+    }
   };
   pc.onconnectionstatechange = () => {
     statusEl.textContent = "Status: " + pc.connectionState;
@@ -84,6 +100,7 @@ ws.onmessage = async (event) => {
     }
     case "joined": {
       createPeer();
+      micPromise = getMic(); // minta mikrofon sekarang, tapi jangan tunggu di sini
       statusEl.textContent = "Menyambung...";
       break;
     }
@@ -91,6 +108,8 @@ ws.onmessage = async (event) => {
       createPeer();
       setupChannel(pc.createDataChannel("chat"));
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+      const mic = await getMic();
+      if (mic) mic.getTracks().forEach((t) => pc.addTrack(t, mic));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       send({ type: "offer", offer });
@@ -98,6 +117,8 @@ ws.onmessage = async (event) => {
     }
     case "offer": {
       await pc.setRemoteDescription(msg.offer);
+      const mic = await micPromise;
+      if (mic) mic.getTracks().forEach((t) => pc.addTrack(t, mic));
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       send({ type: "answer", answer });
@@ -108,7 +129,11 @@ ws.onmessage = async (event) => {
       break;
     }
     case "candidate": {
-      await pc.addIceCandidate(msg.candidate);
+      try {
+        await pc.addIceCandidate(msg.candidate);
+      } catch (err) {
+        console.warn("Candidate gagal:", err);
+      }
       break;
     }
     case "error": {
