@@ -1,9 +1,25 @@
 const express = require("express");
 const http = require("http");
+const os = require("os");
 const { WebSocketServer } = require("ws");
 
 const app = express();
 app.use(express.static("public"));
+
+// Bagi alamat IP rangkaian rumah supaya QR boleh dibuka di telefon
+app.get("/lan", (req, res) => {
+  const all = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((i) => i.family === "IPv4" && !i.internal && !i.address.startsWith("169.254."));
+
+  const isPrivate = (ip) =>
+    ip.startsWith("192.168.") ||
+    ip.startsWith("10.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+
+  const pick = all.find((i) => isPrivate(i.address)) || all[0];
+  res.json({ ip: pick ? pick.address : "localhost" });
+});
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });

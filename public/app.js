@@ -162,6 +162,11 @@ ws.onmessage = async (event) => {
     case "created": {
       codeDisplay.textContent = msg.code;
       statusEl.textContent = "Menunggu penonton sambung...";
+      const { ip } = await (await fetch("/lan")).json();
+      const url = `http://${ip}:${location.port}/?code=${msg.code}`;
+      const qr = document.getElementById("qr");
+      qr.innerHTML = "";
+      new QRCode(qr, { text: url, width: 180, height: 180 });
       break;
     }
     case "joined": {
@@ -213,3 +218,9 @@ ws.onmessage = async (event) => {
     }
   }
 };
+
+// ---------- Sambung automatik bila buka pautan dari QR ----------
+const autoCode = new URLSearchParams(location.search).get("code");
+if (autoCode) {
+  ws.addEventListener("open", () => send({ type: "join", code: autoCode }));
+}

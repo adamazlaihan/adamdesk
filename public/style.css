@@ -14,3 +14,5 @@ video { width: 90%; max-width: 1100px; background: black; border-radius: 12px; m
 #fileBox { max-width: 500px; margin: 20px auto; background: #1e293b; border-radius: 12px; padding: 12px; }
 #fileInput { color: #e2e8f0; }
 #fileLinks a { display: block; color: #38bdf8; margin-top: 6px; }
+#qr { background: white; padding: 10px; width: fit-content; margin: 12px auto; border-radius: 8px; }
+#qr:empty { display: none; }
