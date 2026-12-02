@@ -19,6 +19,20 @@
   <h2 id="codeDisplay"></h2>
   <div id="qr"></div>
   <p id="status"></p>
+
+  <div id="hostBar" style="display:none">
+    <button id="btnAllow">Benarkan kawalan</button>
+    <p id="controlStatus">Kawalan: MATI</p>
+  </div>
+
+  <div id="viewerBar" style="display:none">
+    <button id="btnControl">Mula kawal PC</button>
+    <button id="btnRight">Klik kanan (ketik seterusnya)</button>
+    <button id="btnKeyboard">Papan kekunci</button>
+    <p id="viewerStatus">Menunggu kebenaran client...</p>
+  </div>
+  <input id="kbInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+
   <video id="remoteVideo" autoplay playsinline controls></video>
   <audio id="remoteAudio" autoplay></audio>
 
