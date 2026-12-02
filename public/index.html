@@ -19,7 +19,8 @@
   <h2 id="codeDisplay"></h2>
   <p id="status"></p>
   <video id="remoteVideo" autoplay playsinline controls></video>
-    <audio id="remoteAudio" autoplay></audio>
+  <audio id="remoteAudio" autoplay></audio>
+
   <div id="chatBox" style="display:none">
     <div id="messages"></div>
     <div id="chatInput">
@@ -27,6 +28,14 @@
       <button id="btnSend">Hantar</button>
     </div>
   </div>
+
+  <div id="fileBox" style="display:none">
+    <input type="file" id="fileInput">
+    <button id="btnFile">Hantar fail</button>
+    <p id="fileStatus"></p>
+    <div id="fileLinks"></div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

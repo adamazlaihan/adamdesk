@@ -10,6 +10,8 @@ const remoteAudio = document.getElementById("remoteAudio");
 let pc;
 let localStream;
 let dc; // data channel untuk chat
+let fc; // data channel untuk fail
+let incoming = null; // fail yang sedang diterima
 let micPromise; // mikrofon viewer, diminta awal supaya tak lambatkan jawapan
 
 const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
@@ -59,6 +61,67 @@ document.getElementById("msgInput").onkeydown = (e) => {
   if (e.key === "Enter") document.getElementById("btnSend").click();
 };
 
+// ---------- Fail ----------
+const CHUNK = 16 * 1024;
+
+function setupFileChannel(channel) {
+  fc = channel;
+  fc.binaryType = "arraybuffer";
+  fc.bufferedAmountLowThreshold = 1024 * 1024;
+  fc.onopen = () => {
+    document.getElementById("fileBox").style.display = "block";
+  };
+  fc.onmessage = (e) => {
+    if (typeof e.data === "string") {
+      const meta = JSON.parse(e.data);
+      if (meta.type === "meta") {
+        incoming = { name: meta.name, size: meta.size, chunks: [], got: 0 };
+      } else if (meta.type === "end" && incoming) {
+        const blob = new Blob(incoming.chunks);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = incoming.name;
+        a.textContent = "Muat turun: " + incoming.name;
+        document.getElementById("fileLinks").appendChild(a);
+        document.getElementById("fileStatus").textContent = "Fail diterima";
+        incoming = null;
+      }
+    } else if (incoming) {
+      incoming.chunks.push(e.data);
+      incoming.got += e.data.byteLength;
+      const pct = Math.round((incoming.got / incoming.size) * 100);
+      document.getElementById("fileStatus").textContent =
+        "Menerima " + incoming.name + ": " + pct + "%";
+    }
+  };
+}
+
+document.getElementById("btnFile").onclick = async () => {
+  const file = document.getElementById("fileInput").files[0];
+  const st = document.getElementById("fileStatus");
+  if (!file || !fc || fc.readyState !== "open") return;
+
+  fc.send(JSON.stringify({ type: "meta", name: file.name, size: file.size }));
+
+  let offset = 0;
+  while (offset < file.size) {
+    if (fc.bufferedAmount > fc.bufferedAmountLowThreshold) {
+      await new Promise((r) => {
+        fc.onbufferedamountlow = () => {
+          fc.onbufferedamountlow = null;
+          r();
+        };
+      });
+    }
+    const buf = await file.slice(offset, offset + CHUNK).arrayBuffer();
+    fc.send(buf);
+    offset += buf.byteLength;
+    st.textContent = "Menghantar: " + Math.round((offset / file.size) * 100) + "%";
+  }
+  fc.send(JSON.stringify({ type: "end" }));
+  st.textContent = "Fail dihantar";
+};
+
 // ---------- WebRTC ----------
 function createPeer() {
   pc = new RTCPeerConnection(config);
@@ -76,7 +139,10 @@ function createPeer() {
   pc.onconnectionstatechange = () => {
     statusEl.textContent = "Status: " + pc.connectionState;
   };
-  pc.ondatachannel = (e) => setupChannel(e.channel);
+  pc.ondatachannel = (e) => {
+    if (e.channel.label === "chat") setupChannel(e.channel);
+    else if (e.channel.label === "file") setupFileChannel(e.channel);
+  };
 }
 
 document.getElementById("btnHost").onclick = async () => {
@@ -107,6 +173,7 @@ ws.onmessage = async (event) => {
     case "viewer-joined": {
       createPeer();
       setupChannel(pc.createDataChannel("chat"));
+      setupFileChannel(pc.createDataChannel("file"));
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
       const mic = await getMic();
       if (mic) mic.getTracks().forEach((t) => pc.addTrack(t, mic));

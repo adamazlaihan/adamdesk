@@ -11,3 +11,6 @@ video { width: 90%; max-width: 1100px; background: black; border-radius: 12px; m
 #messages .them { color: #e2e8f0; }
 #chatInput { display: flex; gap: 8px; margin-top: 8px; }
 #chatInput input { flex: 1; width: auto; text-align: left; }
+#fileBox { max-width: 500px; margin: 20px auto; background: #1e293b; border-radius: 12px; padding: 12px; }
+#fileInput { color: #e2e8f0; }
+#fileLinks a { display: block; color: #38bdf8; margin-top: 6px; }
