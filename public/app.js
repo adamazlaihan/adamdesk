@@ -8,6 +8,7 @@ const remoteVideo = document.getElementById("remoteVideo");
 
 let pc;
 let localStream;
+let dc; // data channel untuk chat
 
 const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
@@ -15,6 +16,38 @@ function send(obj) {
   ws.send(JSON.stringify(obj));
 }
 
+// ---------- Chat ----------
+function addMessage(text, who) {
+  const p = document.createElement("p");
+  p.className = who;
+  p.textContent = (who === "me" ? "Saya: " : "Dia: ") + text;
+  const box = document.getElementById("messages");
+  box.appendChild(p);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setupChannel(channel) {
+  dc = channel;
+  dc.onopen = () => {
+    document.getElementById("chatBox").style.display = "block";
+  };
+  dc.onmessage = (e) => addMessage(e.data, "them");
+}
+
+document.getElementById("btnSend").onclick = () => {
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if (!text || !dc || dc.readyState !== "open") return;
+  dc.send(text);
+  addMessage(text, "me");
+  input.value = "";
+};
+
+document.getElementById("msgInput").onkeydown = (e) => {
+  if (e.key === "Enter") document.getElementById("btnSend").click();
+};
+
+// ---------- WebRTC ----------
 function createPeer() {
   pc = new RTCPeerConnection(config);
 
@@ -27,6 +60,7 @@ function createPeer() {
   pc.onconnectionstatechange = () => {
     statusEl.textContent = "Status: " + pc.connectionState;
   };
+  pc.ondatachannel = (e) => setupChannel(e.channel);
 }
 
 document.getElementById("btnHost").onclick = async () => {
@@ -38,6 +72,7 @@ document.getElementById("btnJoin").onclick = () => {
   send({ type: "join", code: document.getElementById("codeInput").value.trim() });
 };
 
+// ---------- Mesej dari server ----------
 ws.onmessage = async (event) => {
   const msg = JSON.parse(event.data);
 
@@ -54,6 +89,7 @@ ws.onmessage = async (event) => {
     }
     case "viewer-joined": {
       createPeer();
+      setupChannel(pc.createDataChannel("chat"));
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
