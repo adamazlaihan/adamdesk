@@ -162,8 +162,12 @@ ws.onmessage = async (event) => {
     case "created": {
       codeDisplay.textContent = msg.code;
       statusEl.textContent = "Menunggu penonton sambung...";
-      const { ip } = await (await fetch("/lan")).json();
-      const url = `http://${ip}:${location.port}/?code=${msg.code}`;
+      let base = location.origin;
+      if (location.hostname === "localhost") {
+        const { ip } = await (await fetch("/lan")).json();
+        base = `http://${ip}:${location.port}`;
+      }
+      const url = `${base}/?code=${msg.code}`;
       const qr = document.getElementById("qr");
       qr.innerHTML = "";
       new QRCode(qr, { text: url, width: 180, height: 180 });

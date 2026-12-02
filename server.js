@@ -6,7 +6,7 @@ const { WebSocketServer } = require("ws");
 const app = express();
 app.use(express.static("public"));
 
-// Bagi alamat IP rangkaian rumah supaya QR boleh dibuka di telefon
+// Bagi alamat IP rangkaian rumah supaya QR boleh dibuka di telefon (guna masa localhost sahaja)
 app.get("/lan", (req, res) => {
   const all = Object.values(os.networkInterfaces())
     .flat()
@@ -74,4 +74,6 @@ wss.on("connection", (ws) => {
   });
 });
 
-server.listen(3000, () => console.log("AdamDesk jalan di http://localhost:3000"));
+// Render tentukan port sendiri melalui process.env.PORT
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log("AdamDesk jalan di port " + PORT));
