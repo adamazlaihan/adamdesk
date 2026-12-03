@@ -48,8 +48,7 @@ wss.on("connection", (ws) => {
     } else if (msg.type === "join") {
       const room = rooms[msg.code];
       if (!room || room.viewer) {
-        ws.send(JSON.stringify({ type: "error", message: "Kod salah atau bilik penuh" }));
-        return;
+        ws.send(JSON.stringify({ type: "error", message: "Invalid code or the room is full" }));
       }
       room.viewer = ws;
       ws.code = msg.code;

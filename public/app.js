@@ -10,12 +10,12 @@ const remoteAudio = document.getElementById("remoteAudio");
 let pc;
 let localStream;
 let dc; // chat
-let fc; // fail
-let cc; // kawalan
+let fc; // file
+let cc; // control
 let incoming = null;
 let micPromise;
 
-// kawalan
+// remote control state
 let isHost = false;
 let agent = null;
 let allowControl = false;
@@ -28,12 +28,12 @@ function send(obj) {
   ws.send(JSON.stringify(obj));
 }
 
-// ---------- Mikrofon ----------
+// ---------- Microphone ----------
 async function getMic() {
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (err) {
-    statusEl.textContent = "Mikrofon tak dibenarkan, suara dimatikan";
+    statusEl.textContent = "Microphone blocked, voice disabled";
     return null;
   }
 }
@@ -42,7 +42,7 @@ async function getMic() {
 function addMessage(text, who) {
   const p = document.createElement("p");
   p.className = who;
-  p.textContent = (who === "me" ? "Saya: " : "Dia: ") + text;
+  p.textContent = (who === "me" ? "Me: " : "Them: ") + text;
   const box = document.getElementById("messages");
   box.appendChild(p);
   box.scrollTop = box.scrollHeight;
@@ -69,7 +69,7 @@ document.getElementById("msgInput").onkeydown = (e) => {
   if (e.key === "Enter") document.getElementById("btnSend").click();
 };
 
-// ---------- Fail ----------
+// ---------- Files ----------
 const CHUNK = 16 * 1024;
 
 function setupFileChannel(channel) {
@@ -89,9 +89,9 @@ function setupFileChannel(channel) {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = incoming.name;
-        a.textContent = "Muat turun: " + incoming.name;
+        a.textContent = "Download: " + incoming.name;
         document.getElementById("fileLinks").appendChild(a);
-        document.getElementById("fileStatus").textContent = "Fail diterima";
+        document.getElementById("fileStatus").textContent = "File received";
         incoming = null;
       }
     } else if (incoming) {
@@ -99,7 +99,7 @@ function setupFileChannel(channel) {
       incoming.got += e.data.byteLength;
       const pct = Math.round((incoming.got / incoming.size) * 100);
       document.getElementById("fileStatus").textContent =
-        "Menerima " + incoming.name + ": " + pct + "%";
+        "Receiving " + incoming.name + ": " + pct + "%";
     }
   };
 }
@@ -124,13 +124,13 @@ document.getElementById("btnFile").onclick = async () => {
     const buf = await file.slice(offset, offset + CHUNK).arrayBuffer();
     fc.send(buf);
     offset += buf.byteLength;
-    st.textContent = "Menghantar: " + Math.round((offset / file.size) * 100) + "%";
+    st.textContent = "Sending: " + Math.round((offset / file.size) * 100) + "%";
   }
   fc.send(JSON.stringify({ type: "end" }));
-  st.textContent = "Fail dihantar";
+  st.textContent = "File sent";
 };
 
-// ---------- Kawalan jauh: sisi HOST ----------
+// ---------- Remote control: HOST side ----------
 const controlStatus = document.getElementById("controlStatus");
 const btnAllow = document.getElementById("btnAllow");
 
@@ -153,9 +153,9 @@ function connectAgent() {
 
 function setAllow(on) {
   allowControl = on;
-  btnAllow.textContent = on ? "Hentikan kawalan" : "Benarkan kawalan";
+  btnAllow.textContent = on ? "Stop control" : "Allow control";
   btnAllow.classList.toggle("on", on);
-  controlStatus.textContent = on ? "Kawalan: DIBENARKAN" : "Kawalan: MATI";
+  controlStatus.textContent = on ? "Control: ON" : "Control: OFF";
   if (!on && agent) {
     const a = agent;
     agent = null;
@@ -168,7 +168,7 @@ btnAllow.onclick = async () => {
   if (allowControl) return setAllow(false);
   const ok = await connectAgent();
   if (!ok) {
-    alert("Agent belum jalan. Buka terminal dalam folder agent dan taip: node agent.js");
+    alert("The agent is not running. Start AdamDesk Agent (Mula.bat, or run: node agent.js) and try again.");
     return;
   }
   setAllow(true);
@@ -180,12 +180,12 @@ function setupControlChannel(channel) {
     if (isHost) {
       cc.send(JSON.stringify({ t: "state", allowed: allowControl }));
     } else {
-      document.getElementById("viewerBar").style.display = "block";
+      document.getElementById("viewerBar").style.display = "flex";
     }
   };
   cc.onmessage = (e) => {
     if (isHost) {
-      // arahan dari viewer: hanya dihantar ke agent kalau dibenarkan
+      // commands from the viewer: only forwarded to the agent when allowed
       if (allowControl && agent && agent.readyState === 1) agent.send(e.data);
     } else {
       let m;
@@ -195,7 +195,7 @@ function setupControlChannel(channel) {
   };
 }
 
-// ---------- Kawalan jauh: sisi VIEWER ----------
+// ---------- Remote control: VIEWER side ----------
 const btnControl = document.getElementById("btnControl");
 const btnRight = document.getElementById("btnRight");
 const btnKeyboard = document.getElementById("btnKeyboard");
@@ -206,14 +206,14 @@ let hostAllowed = false;
 function onHostState(allowed) {
   hostAllowed = allowed;
   viewerStatus.textContent = allowed
-    ? "Client benarkan kawalan. Tekan Mula kawal PC."
-    : "Client belum benarkan kawalan.";
+    ? "Client allowed control. Press Start controlling PC."
+    : "Client has not allowed control yet.";
   if (!allowed) setControlMode(false);
 }
 
 function setControlMode(on) {
   controlMode = on;
-  btnControl.textContent = on ? "Berhenti kawal" : "Mula kawal PC";
+  btnControl.textContent = on ? "Stop controlling" : "Start controlling PC";
   btnControl.classList.toggle("on", on);
   remoteVideo.controls = !on;
   remoteVideo.classList.toggle("controlling", on);
@@ -221,7 +221,7 @@ function setControlMode(on) {
 
 btnControl.onclick = () => {
   if (!hostAllowed) {
-    viewerStatus.textContent = "Minta client tekan Benarkan kawalan dulu.";
+    viewerStatus.textContent = "Ask the client to press Allow control first.";
     return;
   }
   setControlMode(!controlMode);
@@ -238,7 +238,7 @@ function sendCtl(obj) {
   if (controlMode && cc && cc.readyState === "open") cc.send(JSON.stringify(obj));
 }
 
-// tukar koordinat skrin kepada 0..1 (ambil kira jalur hitam video)
+// convert screen coordinates to 0..1 (accounts for video letterboxing)
 function norm(clientX, clientY) {
   const r = remoteVideo.getBoundingClientRect();
   const vw = remoteVideo.videoWidth;
@@ -255,7 +255,7 @@ function norm(clientX, clientY) {
   return { x, y };
 }
 
-// hadkan gerakan tetikus kepada 1 kali setiap frame
+// limit mouse moves to one per frame
 let pendingMove = null;
 function queueMove(p) {
   if (!p) return;
@@ -268,7 +268,7 @@ function queueMove(p) {
   pendingMove = p;
 }
 
-// --- tetikus (komputer) ---
+// --- mouse (desktop) ---
 remoteVideo.addEventListener("mousemove", (e) => {
   if (controlMode) queueMove(norm(e.clientX, e.clientY));
 });
@@ -297,7 +297,7 @@ remoteVideo.addEventListener(
   { passive: false }
 );
 
-// --- sentuhan (telefon): 1 jari = gerak/klik/seret, 2 jari = scroll ---
+// --- touch (phone): 1 finger = move/click/drag, 2 fingers = scroll ---
 let touchButton = 0;
 let touchDown = false;
 let lastY2 = null;
@@ -357,18 +357,18 @@ remoteVideo.addEventListener("touchend", (e) => {
   if (e.touches.length === 0) lastY2 = null;
 });
 
-// --- papan kekunci (komputer) ---
+// --- keyboard (desktop) ---
 const MODIFIER_KEYS = ["Control", "Alt", "Shift", "Meta", "CapsLock"];
 document.addEventListener("keydown", (e) => {
   if (!controlMode) return;
   const tag = document.activeElement && document.activeElement.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA") return; // jangan ganggu chat
+  if (tag === "INPUT" || tag === "TEXTAREA") return; // don't interfere with chat
   if (MODIFIER_KEYS.includes(e.key)) return;
   e.preventDefault();
   sendCtl({ t: "key", k: e.key, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey });
 });
 
-// --- papan kekunci (telefon) ---
+// --- keyboard (phone) ---
 kbInput.addEventListener("input", (e) => {
   if (e.inputType === "deleteContentBackward") {
     sendCtl({ t: "key", k: "Backspace" });
@@ -413,9 +413,14 @@ function createPeer() {
 }
 
 document.getElementById("btnHost").onclick = async () => {
-  localStream = await navigator.mediaDevices.getDisplayMedia({
-    video: { cursor: "always" },
-  });
+  try {
+    localStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { cursor: "always" },
+    });
+  } catch (err) {
+    statusEl.textContent = "Screen sharing was cancelled";
+    return;
+  }
   isHost = true;
   send({ type: "create" });
 };
@@ -424,15 +429,15 @@ document.getElementById("btnJoin").onclick = () => {
   send({ type: "join", code: document.getElementById("codeInput").value.trim() });
 };
 
-// ---------- Mesej dari server ----------
+// ---------- Messages from the server ----------
 ws.onmessage = async (event) => {
   const msg = JSON.parse(event.data);
 
   switch (msg.type) {
     case "created": {
       codeDisplay.textContent = msg.code;
-      statusEl.textContent = "Menunggu penonton sambung...";
-      document.getElementById("hostBar").style.display = "block";
+      statusEl.textContent = "Waiting for a viewer to connect...";
+      document.getElementById("hostBar").style.display = "flex";
       let base = location.origin;
       if (location.hostname === "localhost") {
         const { ip } = await (await fetch("/lan")).json();
@@ -441,13 +446,13 @@ ws.onmessage = async (event) => {
       const url = `${base}/?code=${msg.code}`;
       const qr = document.getElementById("qr");
       qr.innerHTML = "";
-      new QRCode(qr, { text: url, width: 180, height: 180 });
+      new QRCode(qr, { text: url, width: 160, height: 160 });
       break;
     }
     case "joined": {
       createPeer();
       micPromise = getMic();
-      statusEl.textContent = "Menyambung...";
+      statusEl.textContent = "Connecting...";
       break;
     }
     case "viewer-joined": {
@@ -480,7 +485,7 @@ ws.onmessage = async (event) => {
       try {
         await pc.addIceCandidate(msg.candidate);
       } catch (err) {
-        console.warn("Candidate gagal:", err);
+        console.warn("Candidate failed:", err);
       }
       break;
     }
@@ -489,7 +494,7 @@ ws.onmessage = async (event) => {
       break;
     }
     case "peer-left": {
-      statusEl.textContent = "Pihak lain dah keluar";
+      statusEl.textContent = "The other person has left";
       if (isHost) setAllow(false);
       else setControlMode(false);
       break;
@@ -497,7 +502,7 @@ ws.onmessage = async (event) => {
   }
 };
 
-// ---------- Sambung automatik bila buka pautan dari QR ----------
+// ---------- Auto-join when opened from a QR link ----------
 const autoCode = new URLSearchParams(location.search).get("code");
 if (autoCode) {
   ws.addEventListener("open", () => send({ type: "join", code: autoCode }));

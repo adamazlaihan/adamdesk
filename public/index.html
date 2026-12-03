@@ -1,56 +1,120 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AdamDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>AdamDesk</h1>
-
-  <div id="menu">
-    <button id="btnHost">Kongsi skrin saya</button>
-    <span>atau</span>
-    <input id="codeInput" placeholder="Kod 6 digit" maxlength="6">
-    <button id="btnJoin">Sambung</button>
-  </div>
-
-  <h2 id="codeDisplay"></h2>
-  <div id="qr"></div>
-  <p id="status"></p>
-
-  <div id="hostBar" style="display:none">
-    <button id="btnAllow">Benarkan kawalan</button>
-    <p id="controlStatus">Kawalan: MATI</p>
-  </div>
-
-  <div id="viewerBar" style="display:none">
-    <button id="btnControl">Mula kawal PC</button>
-    <button id="btnRight">Klik kanan (ketik seterusnya)</button>
-    <button id="btnKeyboard">Papan kekunci</button>
-    <p id="viewerStatus">Menunggu kebenaran client...</p>
-  </div>
-  <input id="kbInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-
-  <video id="remoteVideo" autoplay playsinline controls></video>
-  <audio id="remoteAudio" autoplay></audio>
-
-  <div id="chatBox" style="display:none">
-    <div id="messages"></div>
-    <div id="chatInput">
-      <input id="msgInput" placeholder="Taip mesej...">
-      <button id="btnSend">Hantar</button>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <span class="brand-name">AdamDesk</span>
     </div>
-  </div>
+    <div class="status-pill"><span class="dot"></span><span id="status"></span></div>
+  </header>
 
-  <div id="fileBox" style="display:none">
-    <input type="file" id="fileInput">
-    <button id="btnFile">Hantar fail</button>
-    <p id="fileStatus"></p>
-    <div id="fileLinks"></div>
-  </div>
+  <main>
+    <section class="hero">
+      <h1>Secure Remote Access</h1>
+      <p>Share your screen or connect to another device with a 6-digit code.</p>
+    </section>
 
+    <div class="grid" id="menu">
+      <div class="card">
+        <div class="card-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 14V8M9 11l3-3 3 3"/></svg>
+        </div>
+        <h3>Share my screen</h3>
+        <p class="desc">Generate a code and give it to the person who will view your screen.</p>
+        <div id="codeDisplay"></div>
+        <div id="qr"></div>
+        <button id="btnHost" class="btn btn-block">Start sharing</button>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        </div>
+        <h3>Connect to a device</h3>
+        <p class="desc">Enter the 6-digit code shown on the other person's screen.</p>
+        <div class="row">
+          <input id="codeInput" placeholder="Enter 6-digit code" maxlength="6" inputmode="numeric" autocomplete="off">
+          <button id="btnJoin" class="btn">Connect</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hostBar" class="toolbar" style="display:none">
+      <button id="btnAllow" class="btn">Allow control</button>
+      <p id="controlStatus" class="pill">Control: OFF</p>
+    </div>
+
+    <div id="viewerBar" class="toolbar" style="display:none">
+      <button id="btnControl" class="btn">Start controlling PC</button>
+      <button id="btnRight" class="btn btn-ghost">Right-click (next tap)</button>
+      <button id="btnKeyboard" class="btn btn-ghost">Keyboard</button>
+      <p id="viewerStatus" class="pill">Waiting for client permission...</p>
+    </div>
+    <input id="kbInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+    <section class="viewer">
+      <div class="viewer-bar">
+        <span>Remote screen</span>
+        <span class="right">
+          <span id="sessionLabel">No active session</span>
+          <button id="btnFullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </span>
+      </div>
+      <div class="video-wrap">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="placeholder" id="placeholder">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Waiting for a connection...
+        </div>
+      </div>
+    </section>
+    <audio id="remoteAudio" autoplay></audio>
+
+    <div class="grid">
+      <div id="chatBox" class="card" style="display:none">
+        <h3>Chat</h3>
+        <div id="messages"></div>
+        <div class="row" id="chatInput">
+          <input id="msgInput" placeholder="Type a message...">
+          <button id="btnSend" class="btn">Send</button>
+        </div>
+      </div>
+      <div id="fileBox" class="card" style="display:none">
+        <h3>File transfer</h3>
+        <input type="file" id="fileInput">
+        <button id="btnFile" class="btn">Send file</button>
+        <p id="fileStatus"></p>
+        <div id="fileLinks"></div>
+      </div>
+    </div>
+
+    <footer>AdamDesk · Peer-to-peer screen sharing powered by WebRTC</footer>
+  </main>
+
+  <script>
+    var v = document.getElementById("remoteVideo");
+    v.addEventListener("playing", function () {
+      document.getElementById("placeholder").style.display = "none";
+      document.getElementById("sessionLabel").textContent = "Live";
+    });
+    document.getElementById("btnFullscreen").addEventListener("click", function () {
+      if (v.requestFullscreen) v.requestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    });
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
