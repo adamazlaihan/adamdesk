@@ -28,6 +28,13 @@ function send(obj) {
   ws.send(JSON.stringify(obj));
 }
 
+// ---------- Video: placeholder and live label ----------
+remoteVideo.controls = false; // never use the native player (it blocks touch)
+remoteVideo.addEventListener("playing", () => {
+  document.getElementById("placeholder").style.display = "none";
+  document.getElementById("sessionLabel").textContent = "Live";
+});
+
 // ---------- Microphone ----------
 async function getMic() {
   try {
@@ -201,6 +208,8 @@ const btnRight = document.getElementById("btnRight");
 const btnKeyboard = document.getElementById("btnKeyboard");
 const viewerStatus = document.getElementById("viewerStatus");
 const kbInput = document.getElementById("kbInput");
+const fsControl = document.getElementById("fsControl");
+const fsRight = document.getElementById("fsRight");
 let hostAllowed = false;
 
 function onHostState(allowed) {
@@ -215,7 +224,8 @@ function setControlMode(on) {
   controlMode = on;
   btnControl.textContent = on ? "Stop controlling" : "Start controlling PC";
   btnControl.classList.toggle("on", on);
-  remoteVideo.controls = !on;
+  fsControl.textContent = on ? "Stop" : "Control";
+  fsControl.classList.toggle("on", on);
   remoteVideo.classList.toggle("controlling", on);
 }
 
@@ -227,12 +237,38 @@ btnControl.onclick = () => {
   setControlMode(!controlMode);
 };
 
-btnRight.onclick = () => {
+function toggleRight() {
   rightNext = !rightNext;
   btnRight.classList.toggle("on", rightNext);
-};
+  fsRight.classList.toggle("on", rightNext);
+}
 
+function clearRight() {
+  rightNext = false;
+  btnRight.classList.remove("on");
+  fsRight.classList.remove("on");
+}
+
+btnRight.onclick = toggleRight;
 btnKeyboard.onclick = () => kbInput.focus();
+
+// ---------- Fake fullscreen (touch and buttons keep working) ----------
+const videoWrap = remoteVideo.closest(".video-wrap");
+
+function toggleFs() {
+  const on = videoWrap.classList.toggle("fs");
+  document.body.style.overflow = on ? "hidden" : "";
+}
+
+document.getElementById("btnFullscreen").onclick = toggleFs;
+document.getElementById("fsExit").onclick = toggleFs;
+fsControl.onclick = () => btnControl.click();
+fsRight.onclick = toggleRight;
+document.getElementById("fsKeyboard").onclick = () => kbInput.focus();
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && videoWrap.classList.contains("fs") && !controlMode) toggleFs();
+});
 
 function sendCtl(obj) {
   if (controlMode && cc && cc.readyState === "open") cc.send(JSON.stringify(obj));
@@ -312,10 +348,7 @@ remoteVideo.addEventListener(
       const p = norm(t.clientX, t.clientY);
       if (!p) return;
       touchButton = rightNext ? 2 : 0;
-      if (rightNext) {
-        rightNext = false;
-        btnRight.classList.remove("on");
-      }
+      if (rightNext) clearRight();
       sendCtl({ t: "move", x: p.x, y: p.y });
       sendCtl({ t: "down", b: touchButton });
       touchDown = true;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AdamDesk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -79,6 +79,12 @@
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           Waiting for a connection...
         </div>
+        <div class="fs-bar">
+          <button id="fsExit" class="btn btn-ghost">Exit</button>
+          <button id="fsControl" class="btn">Control</button>
+          <button id="fsRight" class="btn btn-ghost">Right-click</button>
+          <button id="fsKeyboard" class="btn btn-ghost">Keyboard</button>
+        </div>
       </div>
     </section>
     <audio id="remoteAudio" autoplay></audio>
@@ -104,17 +110,6 @@
     <footer>AdamDesk · Peer-to-peer screen sharing powered by WebRTC</footer>
   </main>
 
-  <script>
-    var v = document.getElementById("remoteVideo");
-    v.addEventListener("playing", function () {
-      document.getElementById("placeholder").style.display = "none";
-      document.getElementById("sessionLabel").textContent = "Live";
-    });
-    document.getElementById("btnFullscreen").addEventListener("click", function () {
-      if (v.requestFullscreen) v.requestFullscreen();
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-    });
-  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
