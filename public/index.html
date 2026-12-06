@@ -63,49 +63,51 @@
     </div>
     <input id="kbInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
 
-    <section class="viewer">
-      <div class="viewer-bar">
-        <span>Remote screen</span>
-        <span class="right">
-          <span id="sessionLabel">No active session</span>
-          <button id="btnFullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-          </button>
-        </span>
-      </div>
-      <div class="video-wrap">
-        <video id="remoteVideo" autoplay playsinline></video>
-        <div class="placeholder" id="placeholder">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          Waiting for a connection...
+    <div class="session">
+      <section class="viewer">
+        <div class="viewer-bar">
+          <span>Remote screen</span>
+          <span class="right">
+            <span id="sessionLabel">No active session</span>
+            <button id="btnFullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            </button>
+          </span>
         </div>
-        <div class="fs-bar">
-          <button id="fsExit" class="btn btn-ghost">Exit</button>
-          <button id="fsControl" class="btn">Control</button>
-          <button id="fsRight" class="btn btn-ghost">Right-click</button>
-          <button id="fsKeyboard" class="btn btn-ghost">Keyboard</button>
+        <div class="video-wrap">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <div class="placeholder" id="placeholder">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Waiting for a connection...
+          </div>
+          <div class="fs-bar">
+            <button id="fsExit" class="btn btn-ghost">Exit</button>
+            <button id="fsControl" class="btn">Control</button>
+            <button id="fsRight" class="btn btn-ghost">Right-click</button>
+            <button id="fsKeyboard" class="btn btn-ghost">Keyboard</button>
+          </div>
         </div>
-      </div>
-    </section>
-    <audio id="remoteAudio" autoplay></audio>
+      </section>
 
-    <div class="grid">
-      <div id="chatBox" class="card" style="display:none">
-        <h3>Chat</h3>
-        <div id="messages"></div>
-        <div class="row" id="chatInput">
-          <input id="msgInput" placeholder="Type a message...">
-          <button id="btnSend" class="btn">Send</button>
+      <aside class="side">
+        <div id="chatBox" class="card" style="display:none">
+          <h3>Chat</h3>
+          <div id="messages"></div>
+          <div class="row" id="chatInput">
+            <input id="msgInput" placeholder="Type a message...">
+            <button id="btnSend" class="btn">Send</button>
+          </div>
         </div>
-      </div>
-      <div id="fileBox" class="card" style="display:none">
-        <h3>File transfer</h3>
-        <input type="file" id="fileInput">
-        <button id="btnFile" class="btn">Send file</button>
-        <p id="fileStatus"></p>
-        <div id="fileLinks"></div>
-      </div>
+        <div id="fileBox" class="card" style="display:none">
+          <h3>File transfer</h3>
+          <input type="file" id="fileInput">
+          <button id="btnFile" class="btn">Send file</button>
+          <p id="fileStatus"></p>
+          <div id="fileLinks"></div>
+        </div>
+      </aside>
     </div>
+    <audio id="remoteAudio" autoplay></audio>
 
     <footer>AdamDesk · Peer-to-peer screen sharing powered by WebRTC</footer>
   </main>
